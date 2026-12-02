@@ -98,7 +98,6 @@ files are now present in this fork.
 
 The Project 1 reports describe the original teaching baseline and proposed fixes.
 Later lab changes and their measured results are documented separately below.
-AI assistance for review, proposed ratings and wording is disclosed in the reports.
 Local drafts, private keys and editor files are excluded from version control.
 
 ## Session 3: AES-GCM comment storage

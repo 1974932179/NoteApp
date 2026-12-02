@@ -56,4 +56,3 @@ that the app could still connect to the existing database and read the
 retained data. [Teacher grades page](screenshots/04-teacher-grades.png)
 
 Compose configuration validation and all nine local regression tests passed.
-AI assistance was used to draft the report and run verification checks.

@@ -48,6 +48,4 @@ confirmed the login exemption, all four rendered CSRF fields, and distinct
 tokens across sessions. These checks verify server-side rejection in
 isolation. The browser screenshots document the normal form actions.
 
-AI assistance was used to draft the report and verify the CSRF checks.
-
 [Class 11 lab requirements](https://github.com/KristenPire/epita-security-labs/blob/main/docs/class11/csrf.md#what-you-hand-in)

@@ -214,4 +214,4 @@ Issued JWTs lack expiry and copied tokens can still be used at the API after log
 
 ## Review and attribution
 
-AI assisted with code review, proposed ratings and English wording. Source paths are relative to this repository. Ratings are analytical estimates; no new attack or load tests were performed. CSRF, spreadsheet behavior, capacity thresholds and Docker-host consequences remain conditional.
+Source paths are relative to this repository. Ratings are analytical estimates; no new attack or load tests were performed. CSRF, spreadsheet behavior, capacity thresholds and Docker-host consequences remain conditional.

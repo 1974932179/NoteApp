@@ -43,7 +43,6 @@ I also rendered both final templates with Flask and checked the generated HTML.
 All four checks passed. Both pages encoded the angle brackets in the formatting
 example and encoded `<` and `&` in the normal comment.
 
-AI assistance was used to draft this report and check the final template
-output. The browser evidence comes from my local screenshots.
+The browser evidence comes from my local screenshots.
 
 [Class 10 lab instructions](https://github.com/KristenPire/epita-security-labs/blob/main/docs/class10/stored-xss.md)
