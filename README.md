@@ -16,8 +16,13 @@ git clone https://github.com/1974932179/NoteApp.git notesapp
 cd notesapp
 ```
 
-For this fork, follow the AES-GCM setup below and generate the local HTTPS
-certificate using the command in the Class 5 section. Then open
+Create a local `.env` using [`.env.example`](.env.example) as a template. Set
+`POSTGRES_PASSWORD`, `JWT_SECRET`, and `SECRET_KEY` to separate random values.
+For an existing database, change the `notesapp` role password to match
+`POSTGRES_PASSWORD` before restarting the app.
+
+Follow the AES-GCM setup below and generate the local HTTPS certificate using
+the command in the Class 5 section. Then open
 `https://localhost`. PostgreSQL loads the seed data on its first start;
 the migration encrypts its plaintext comments before the web service starts.
 
@@ -134,7 +139,8 @@ comments.
 Run the encryption checks with:
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.https.yml exec -T web python /host/tests/test_comment_crypto.py
+docker compose -f docker-compose.yml -f docker-compose.https.yml cp tests/test_comment_crypto.py web:/tmp/test_comment_crypto.py
+docker compose -f docker-compose.yml -f docker-compose.https.yml exec -T -e PYTHONPATH=/app web python /tmp/test_comment_crypto.py
 ```
 
 The tests cover Unicode round trips, different ciphertexts for repeated input,

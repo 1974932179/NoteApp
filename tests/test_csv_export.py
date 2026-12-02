@@ -23,7 +23,9 @@ class CsvExportTests(unittest.TestCase):
 
         fixture_env = {
             "COMMENT_KEY_FILE": str(comment_key),
+            "POSTGRES_PASSWORD": "unused-test-password",
             "JWT_SECRET": "test-jwt-key",
+            "SECRET_KEY": "test-session-key",
         }
         with patch.dict(os.environ, fixture_env):
             with patch.object(sys, "path", [str(REPO / "web"), *sys.path]):
