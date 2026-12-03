@@ -3,6 +3,8 @@ services:
     ports: !reset []
     expose:
       - "5000"
+    environment:
+      TRUST_NGINX_IP: "1"
 
   nginx:
     image: nginx:1.27

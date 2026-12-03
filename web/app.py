@@ -16,12 +16,13 @@ import psycopg2
 import psycopg2.extras
 import secrets
 
+from threading import Lock
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from comment_crypto import encrypt_comment, decrypt_comment
 from csv_integrity import parse_hmac_key, sign_csv
 from flask import (
-    Flask, request, session, redirect, url_for,
+    Flask, g, request, session, redirect, url_for,
     render_template, Response, jsonify, abort,
 )
 
@@ -172,6 +173,75 @@ def index():
             return redirect(url_for("admin"))
     return redirect(url_for("login"))
 
+LOGIN_WINDOW = 60
+MAX_ACCOUNT_FAILURES = 5
+MAX_IP_FAILURES = 20
+
+_login_buckets = {}
+_login_lock = Lock()
+_login_cleanup_at = 0.0
+
+
+def _prune_login_bucket(key, now):
+    bucket = _login_buckets.get(key)
+    if bucket is None:
+        return
+
+    for ticket, failed_at in list(bucket.items()):
+        if failed_at is not None and now - failed_at >= LOGIN_WINDOW:
+            del bucket[ticket]
+
+    if not bucket:
+        del _login_buckets[key]
+
+
+def _reserve_login_attempt(username, client_ip):
+    global _login_cleanup_at
+
+    limits = (
+        (("account", username), MAX_ACCOUNT_FAILURES),
+        (("ip", client_ip), MAX_IP_FAILURES),
+    )
+    keys = tuple(key for key, _ in limits)
+
+    with _login_lock:
+        now = time.monotonic()
+        if now >= _login_cleanup_at:
+            for key in list(_login_buckets):
+                _prune_login_bucket(key, now)
+            _login_cleanup_at = now + LOGIN_WINDOW
+
+        for key, limit in limits:
+            _prune_login_bucket(key, now)
+            if len(_login_buckets.get(key, ())) >= limit:
+                return False
+
+        ticket = object()
+        for key in keys:
+            _login_buckets.setdefault(key, {})[ticket] = None
+
+    g.login_attempt = (keys, ticket)
+    return True
+
+
+@app.teardown_request
+def _finish_login_attempt(_error):
+    attempt = g.pop("login_attempt", None)
+    failed = g.pop("login_failed", False)
+    if attempt is None:
+        return
+
+    keys, ticket = attempt
+
+    with _login_lock:
+        for key in keys:
+            bucket = _login_buckets[key]
+            if failed:
+                bucket[ticket] = time.monotonic()
+            else:
+                del bucket[ticket]
+                if not bucket:
+                    del _login_buckets[key]
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -179,6 +249,15 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
+        client_ip = request.remote_addr or "unknown"
+        if os.environ.get("TRUST_NGINX_IP") == "1":
+            client_ip = request.headers.get("X-Real-IP") or client_ip
+
+        if not _reserve_login_attempt(username, client_ip):
+            log(f"login blocked username={username!r}")
+            return render_template(
+                "login.html", error="Too many attempts. Please try again later."
+            ), 429
         query = "SELECT id, username, role, password FROM users WHERE username = %s"
         conn = get_db()
         cur = conn.cursor()
@@ -218,6 +297,7 @@ def login():
             log(f"login success user={row['username']} role={row['role']}")
             return redirect(url_for("index"))
         if not error:
+            g.login_failed = True
             error = "Invalid credentials."
         log(f"login failure username={username!r}")
     return render_template("login.html", error=error)
